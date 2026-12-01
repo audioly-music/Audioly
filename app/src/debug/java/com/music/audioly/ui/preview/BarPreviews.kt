@@ -111,6 +111,7 @@ private val PreviewSong = Song(
 private val PreviewTabs = listOf(
     BottomTab("Play", AudiolyIcons.Play),
     BottomTab("Explore", AudiolyIcons.TabExplore),
+    BottomTab("Radio", AudiolyIcons.TabRadio),
     BottomTab("Library", AudiolyIcons.TabLibrary),
     BottomTab("Search", AudiolyIcons.TabSearch),
 )

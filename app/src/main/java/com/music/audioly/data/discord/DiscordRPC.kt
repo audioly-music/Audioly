@@ -4,6 +4,7 @@ import android.content.Context
 import com.music.audioly.R
 import com.music.audioly.data.model.Song
 import com.music.audioly.data.model.artworkAt
+import com.music.audioly.data.model.youTubeThumbnailFallback
 import com.my.kizzy.rpc.KizzyRPC
 import com.my.kizzy.rpc.RpcImage
 import java.util.Locale
@@ -120,6 +121,7 @@ class DiscordRPC(
             // which is anything that isn't an http URL — uses Audioly artwork.
             // Keep the fallback independent of the registered Discord app icon.
             largeImage = song.artworkAt(ART_PX)
+                ?.let { youTubeThumbnailFallback(it) ?: it }
                 ?.takeIf { it.startsWith("http") }
                 ?.let(RpcImage::ExternalImage)
                 ?: RpcImage.ExternalImage("https://audioly.me/assets/audioly-logo.png"),
