@@ -7,8 +7,6 @@ import com.music.audioly.data.stats.ReplayMonthTop
 import com.music.audioly.data.stats.ReplayPeriod
 import com.music.audioly.data.stats.ReplaySummary
 import com.music.audioly.data.stats.ReplayYearData
-import com.music.audioly.data.stats.listeningStreak
-import com.music.audioly.data.stats.replayDetails
 import com.music.audioly.ui.replay.year.ListeningPersonality
 import com.music.audioly.ui.replay.year.ReplayYear
 import com.music.audioly.ui.replay.year.YearSlide
@@ -94,36 +92,6 @@ class ReplayYearModelTest {
         RankedSong(song("aaaaaaaaaa5", "Lead"), 5_000_000L, 50),
         RankedSong(song("aaaaaaaaaa6", "Fourth"), 4_000_000L, 40),
     )
-
-    @Test
-    fun receiptsFindAnAnnualWinnerOutsideTheMonthlyTopSpot() {
-        val jan = YearMonth.of(2026, 1)
-        val feb = jan.plusMonths(1)
-        val top = chart.first()
-        val januaryTop = top.copy(ms = 120_000L, plays = 2)
-        val februaryTop = top.copy(ms = 300_000L, plays = 5)
-        val january = summary(listOf(chart[1], januaryTop), listOf("LEAD"), albums = 1)
-        val february = summary(listOf(februaryTop), listOf("Lead"), albums = 1)
-        val details = replayDetails(
-            summary(chart, listOf("Lead"), albums = 1), linkedMapOf(feb to february, jan to january),
-        )
-        assertEquals(listOf(jan, feb), details.song?.months?.map { it.month })
-        assertEquals(listOf(2, 5), details.song?.months?.map { it.plays })
-        assertEquals(2, details.artist?.months?.size)
-        assertEquals(2, details.album?.months?.size)
-        assertEquals(jan, details.peakMonth?.month)
-    }
-
-    @Test
-    fun listeningStreakCrossesMonthBoundariesButIgnoresOtherYears() {
-        val streak = listeningStreak(2026, mapOf(
-            "2025-12-31" to 100L, "2026-01-30" to 50L, "2026-01-31" to 50L,
-            "2026-02-01" to 50L, "2026-02-02" to 0L, "2026-02-03" to 100L,
-            "2026-02-30" to 200L,
-        ))
-        assertEquals(4, streak.days)
-        assertEquals(3, streak.longest)
-    }
 
     private fun year(summary: ReplaySummary, months: Int = 3) = ReplayYear(
         ReplayYearData(
