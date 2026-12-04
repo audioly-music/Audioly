@@ -64,6 +64,7 @@ import com.music.audioly.ui.haptics.Haptic
 import com.music.audioly.data.model.CARD_ART_PX
 import com.music.audioly.data.model.HEADER_ART_PX
 import com.music.audioly.data.model.ROW_ART_PX
+import com.music.audioly.data.stats.ReplayReceipt
 import com.music.audioly.ui.player.MeshPalette
 import com.music.audioly.ui.replay.CHROME_HEIGHT
 import com.music.audioly.ui.replay.Cover
@@ -123,6 +124,16 @@ fun YearSlideContent(slide: YearSlide, year: ReplayYear, palette: MeshPalette) {
                 circular = false,
                 accent = accent,
             )
+            YearSlide.ARTIST_DETAILS -> ListeningReceipt(
+                stringResource(R.string.replay_details_artist), year.data.details.artist, accent,
+            )
+            YearSlide.SONG_DETAILS -> ListeningReceipt(
+                stringResource(R.string.replay_details_song), year.data.details.song, accent, showPlays = true,
+            )
+            YearSlide.ALBUM_DETAILS -> ListeningReceipt(
+                stringResource(R.string.replay_details_album), year.data.details.album, accent,
+            )
+            YearSlide.HABITS -> Habits(year, accent)
             YearSlide.MONTHS -> Months(year, accent)
             YearSlide.DISCOVERY -> Discovery(year, accent)
             YearSlide.SUMMARY -> Summary(year, accent)
@@ -868,6 +879,83 @@ private fun ColumnScope.Months(year: ReplayYear, accent: Color) {
         }
     }
     Spacer(Modifier.weight(1f))
+}
+
+@Composable
+private fun ColumnScope.ListeningReceipt(
+    heading: String,
+    receipt: ReplayReceipt?,
+    accent: Color,
+    showPlays: Boolean = false,
+) {
+    receipt ?: return
+    val clock = LocalSlideClock.current
+    SetupLine(heading)
+    Spacer(Modifier.height(12.dp))
+    Text(receipt.title, style = Detail.copy(fontSize = 24.sp), color = accent,
+        maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Spacer(Modifier.weight(0.5f))
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.enter(clock, 900L),
+    ) {
+        receipt.months.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { point ->
+                    Column(
+                        Modifier.weight(1f).background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
+                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            point.month.month.getDisplayName(DateTextStyle.SHORT, java.util.Locale.getDefault()),
+                            color = accent, fontSize = 13.sp, maxLines = 1,
+                        )
+                        val detail = if (showPlays && point.plays > 0) {
+                            pluralStringResource(R.plurals.replay_details_plays, point.plays, grouped(point.plays.toLong()))
+                        } else {
+                            receiptTime(point.ms)
+                        }
+                        Text(detail, color = Color.White, fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp, maxLines = 2)
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+@Composable
+private fun receiptTime(ms: Long): String =
+    if (ms in 1L..59_999L) stringResource(R.string.replay_details_less_than_minute)
+    else stringResource(R.string.replay_details_minutes, grouped(ms / 60_000))
+
+@Composable
+private fun ColumnScope.Habits(year: ReplayYear, accent: Color) {
+    val clock = LocalSlideClock.current
+    SetupLine(stringResource(R.string.replay_details_habits))
+    Spacer(Modifier.weight(0.5f))
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.enter(clock, 900L)) {
+        if (year.listeningStreak.days > 0) {
+            HabitStat(stringResource(R.string.replay_details_active_days),
+                grouped(year.listeningStreak.days.toLong()), accent)
+            HabitStat(stringResource(R.string.replay_details_streak),
+                pluralStringResource(R.plurals.replay_details_days, year.listeningStreak.longest,
+                    grouped(year.listeningStreak.longest.toLong())), accent)
+        }
+        year.data.details.peakMonth?.let { peak ->
+            val month = peak.month.month.getDisplayName(DateTextStyle.FULL, java.util.Locale.getDefault())
+            HabitStat(stringResource(R.string.replay_details_peak_month), "$month · ${receiptTime(peak.ms)}", accent)
+        }
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+@Composable
+private fun HabitStat(label: String, value: String, accent: Color) {
+    Text(label, style = Detail)
+    Text(value, fontSize = 31.sp, fontWeight = FontWeight.Bold, color = accent)
 }
 
 @Composable

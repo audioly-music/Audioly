@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="replay_details_artist">Your top artist, month by month</string>
+    <string name="replay_details_song">Your top song, month by month</string>
+    <string name="replay_details_album">Your top album, month by month</string>
+    <string name="replay_details_habits">Your listening habits</string>
+    <string name="replay_details_active_days">Days you listened</string>
+    <string name="replay_details_streak">Longest listening streak</string>
+    <string name="replay_details_peak_month">Busiest month</string>
+    <string name="replay_details_less_than_minute">&lt;1 min</string>
+    <string name="replay_details_minutes">%1$s min</string>
+    <plurals name="replay_details_plays">
+        <item quantity="one">%1$s play</item>
+        <item quantity="other">%1$s plays</item>
+    </plurals>
+    <plurals name="replay_details_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+</resources>

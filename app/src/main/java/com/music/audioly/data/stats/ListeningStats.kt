@@ -382,7 +382,7 @@ object ListeningStats {
         val months = allMonths().filter { it.year == year }
         val merged = MergedBucket()
         val dayMs = HashMap<String, Long>()
-        val monthTops = ArrayList<ReplayMonthTop>()
+        val monthly = linkedMapOf<YearMonth, ReplaySummary>()
         months.forEach { month ->
             val buckets = bucketsOf(month)
             buckets.forEach(merged::add)
@@ -392,11 +392,8 @@ object ListeningStats {
                     dayMs[date] = (dayMs[date] ?: 0L) + ms
                 }
             }
-            // A month on its own, for its top song only. Ranked by the same
-            // merge as the year, so a month's chart agrees with the Replay's.
             val single = MergedBucket().apply { buckets.forEach(::add) }
-            single.toSummary(ReplayPeriod.THIS_YEAR, today).songs.firstOrNull()
-                ?.let { monthTops += ReplayMonthTop(month, it) }
+            monthly[month] = single.toSummary(ReplayPeriod.THIS_YEAR, today)
         }
         val summary = merged.toSummary(ReplayPeriod.THIS_YEAR, today).copy(label = year.toString())
         // The song that carried the busiest day: the track whose day entry for
@@ -412,7 +409,10 @@ object ListeningStats {
                 ?.key ?: return@let null
             summary.songs.firstOrNull { it.song.videoId == best }?.song
         }
-        ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong)
+        val monthTops = monthly.mapNotNull { (month, stats) ->
+            stats.songs.firstOrNull()?.let { ReplayMonthTop(month, it) }
+        }
+        ReplayYearData(year, summary, dayMs, monthTops, busiestDaySong, replayDetails(summary, monthly))
     }
 
     /** This device's copy of [month], then every other device's. See [summary]. */
@@ -1135,6 +1135,7 @@ data class ReplayYearData(
     val monthTops: List<ReplayMonthTop>,
     /** The song played most on [ReplaySummary.busiestDay], when the months kept per-day counts. */
     val busiestDaySong: Song?,
+    val details: ReplayDetails = ReplayDetails(),
 )
 
 /** One month's top song. */

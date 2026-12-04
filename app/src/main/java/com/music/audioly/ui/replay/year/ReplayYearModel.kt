@@ -11,6 +11,7 @@ import com.music.audioly.data.stats.ArtistFacts
 import com.music.audioly.data.stats.ListeningStats
 import com.music.audioly.data.stats.RankedSong
 import com.music.audioly.data.stats.ReplayYearData
+import com.music.audioly.data.stats.listeningStreak
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.Month
@@ -25,7 +26,8 @@ import java.util.Locale
  */
 enum class YearSlide {
     OPENER, MINUTES, BUSIEST_DAY, CLOCK, GENRES, ARTIST_REVEAL, TOP_ARTISTS,
-    SONG_REVEAL, TOP_SONGS, ALBUMS, MONTHS, DISCOVERY, SUMMARY;
+    ARTIST_DETAILS, SONG_REVEAL, TOP_SONGS, SONG_DETAILS,
+    ALBUMS, ALBUM_DETAILS, MONTHS, HABITS, DISCOVERY, SUMMARY;
 
     /**
      * How far into the card its big moment lands, in ms.
@@ -48,7 +50,7 @@ enum class YearSlide {
 
     private companion object {
         // Irregular steps for the reason in storyHue: an even walk looks like a demo.
-        val HUES = floatArrayOf(0f, 40f, 75f, 120f, 160f, 205f, 235f, 270f, 300f, 330f, 20f, 100f, 180f)
+        val HUES = floatArrayOf(0f, 40f, 75f, 120f, 160f, 205f, 235f, 248f, 270f, 300f, 315f, 330f, 350f, 20f, 64f, 100f, 180f)
     }
 }
 
@@ -69,6 +71,8 @@ class ReplayYear(val data: ReplayYearData) {
     // Before [slides]: whether the clock card is told depends on it.
     val personality: ListeningPersonality? = personalityOf(summary.hourOfDay)
 
+    val listeningStreak = listeningStreak(year, data.dayMs)
+
     val slides: List<YearSlide> = YearSlide.entries.filter(::eligible)
 
     /** Each card's song, or null for one with nothing fitting to play. */
@@ -82,6 +86,10 @@ class ReplayYear(val data: ReplayYearData) {
         YearSlide.TOP_ARTISTS -> summary.artists.size >= 3
         YearSlide.TOP_SONGS -> summary.songs.size >= 3
         YearSlide.ALBUMS -> summary.albums.size >= 3
+        YearSlide.ARTIST_DETAILS -> data.details.artist != null
+        YearSlide.SONG_DETAILS -> data.details.song != null
+        YearSlide.ALBUM_DETAILS -> data.details.album != null
+        YearSlide.HABITS -> listeningStreak.days > 0 || data.details.peakMonth != null
         YearSlide.MONTHS -> data.monthTops.size >= 2
         else -> true
     }
