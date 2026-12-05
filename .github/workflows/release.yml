@@ -64,10 +64,10 @@ jobs:
           props.write_text(''.join(key + '=' + escape(value) + '\n' for key, value in values.items()), encoding='utf-8')
           props.chmod(0o600)
           PY
-      - name: Build production APK
+      - name: Build production Android and TV APKs
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleProdRelease --max-workers=2
+          ./gradlew :app:assembleProdRelease :tv:assembleProdRelease --max-workers=2
       - name: Verify production identity and signature
         run: |
           apk=$(find app/build/outputs/apk/prod/release -name '*universal*.apk' -print -quit)
@@ -81,7 +81,20 @@ jobs:
           "$(dirname "$tools")/apksigner" verify "$apk"
           mkdir -p release
           cp "$apk" release/Audioly.apk
+          tv_dir=tv/build/outputs/apk/prod/release
+          for abi in universal arm64-v8a armeabi-v7a x86_64; do
+            tv_apk=$(find "$tv_dir" -name "*-$abi-release.apk" -print -quit)
+            test -n "$tv_apk"
+            tv_badging=$("$tools" dump badging "$tv_apk")
+            printf '%s\n' "$tv_badging" | grep -q "^package: name='com.music.audioly.tv'"
+            printf '%s\n' "$tv_badging" | grep -Fq "versionName='$version'"
+            "$(dirname "$tools")/apksigner" verify "$tv_apk"
+            filename="AudiolyTV-$abi.apk"
+            if [[ "$abi" == universal ]]; then filename=AudiolyTV.apk; fi
+            cp "$tv_apk" "release/$filename"
+          done
           cd release
+          sha256sum AudiolyTV*.apk > AudiolyTV-SHA256SUMS.txt
           sha256sum Audioly.apk > Audioly.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -94,7 +107,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" release/Audioly.apk release/Audioly.apk.sha256 \
+          gh release create "$RELEASE_TAG" release/* \
             --verify-tag --title "Audioly ${RELEASE_TAG#v}" --notes-file docs/RELEASE_NOTES.md --latest
       - name: Remove signing material
         if: always()
