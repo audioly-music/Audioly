@@ -12,6 +12,7 @@ import com.music.audioly.data.lyrics.LyricsTranslation
 import com.music.audioly.data.model.Song
 import com.music.audioly.data.settings.AudioQuality
 import com.music.audioly.data.settings.LastPlayerScreen
+import com.music.audioly.data.settings.PlayerTheme
 import com.music.audioly.data.settings.MixTransitionView
 import com.music.audioly.data.settings.MixBlend
 import com.music.audioly.data.settings.SmartAnalysis
@@ -198,7 +199,16 @@ internal object DesktopPlayerSettings : PlayerSettingsSource {
         runCatching { LastPlayerScreen.valueOf(persistence.string(KEY_LAST_SCREEN, "MAIN")) }
             .getOrDefault(LastPlayerScreen.MAIN),
     )
-    override val legacyMeshGradient = MutableStateFlow(false)
+    override val playerTheme = MutableStateFlow(PlayerTheme.DEFAULT)
+    override val showTotalDuration = MutableStateFlow(false)
+    override val hideLyricsPreview = MutableStateFlow(false)
+    override val disableSpotifyCanvas = MutableStateFlow(false)
+    override val disableBlendEffects = MutableStateFlow(false)
+    override val showBestPart = MutableStateFlow(false)
+    override val smartMixPreview = MutableStateFlow<MixTransitionView?>(null)
+
+    // The desktop provides a live mix view but does not compute a queue preview.
+    override fun setMixViewOpen(open: Boolean) = Unit
     override val lyricsBlur = MutableStateFlow(true)
     override val lyricsOffsetMs = MutableStateFlow(
         persistence.int(KEY_LYRICS_OFFSET, 0).coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS),

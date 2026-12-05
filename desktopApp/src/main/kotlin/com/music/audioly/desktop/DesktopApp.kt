@@ -289,6 +289,7 @@ import com.music.audioly.data.model.isSameTrackAs
 import com.music.audioly.data.model.withoutRepeatsOf
 import com.music.audioly.data.settings.AutomixPerformanceMode
 import com.music.audioly.data.settings.LastPlayerScreen
+import com.music.audioly.data.settings.PlayerTheme
 import com.music.audioly.data.settings.SmartAnalysis
 import com.music.audioly.data.settings.TrackAnalysisState
 import com.music.audioly.data.settings.TransitionWindow
@@ -2732,7 +2733,7 @@ fun AudiolyDesktopApp() {
     SideEffect {
         DesktopPlayerSettings.animatedCanvas.value = animatedCanvas
         DesktopPlayerSettings.fullBleedArtwork.value = fullBleedArtwork
-        DesktopPlayerSettings.legacyMeshGradient.value = legacyMeshGradient
+        DesktopPlayerSettings.playerTheme.value = if (legacyMeshGradient) PlayerTheme.LEGACY else PlayerTheme.DEFAULT
         DesktopPlayerSettings.lyricsBlur.value = lyricsBlur
         DesktopPlayerSettings.syncedLyrics.value = syncedLyrics
         DesktopPlayerSettings.showNerdStats.value = showNerdStats
@@ -3086,6 +3087,8 @@ fun AudiolyDesktopApp() {
                             onPlayPause = ::togglePlayPauseFromUser,
                             onNext = ::playNext,
                             onPrevious = ::playPrevious,
+                            previousRestarts = { playbackEngine.state.value.positionMs > BACK_RESTARTS_AFTER_MS },
+                            currentPlaybackSong = { liveQueue.current },
                             onBlockedControl = {
                                 DesktopPlayerHost.showMessage("Only the party host can change playback")
                             },
@@ -3734,7 +3737,6 @@ fun AudiolyDesktopApp() {
                             onLoadMore = ::loadMoreHome,
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentsLoading,
-                            leadHero = false,
                         )
                         destination == DesktopDestination.EXPLORE && selectedMoodGenre != null -> Column(Modifier.fillMaxSize()) {
                             MoodGenrePlaylistsScreen(
